@@ -8,7 +8,8 @@
     - Save as a PNG image with user-defined path
     - Simple graphical interface with PyQt5    
 ### v5 update:
-    - New color
+    - New colors
+    - New shapes of Qrcode for more fun
     - Possibility to insert a logo 
 
 ## Usage:
