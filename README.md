@@ -6,15 +6,24 @@
     - Choose a QR code color
     - Set the output filename
     - Save as a PNG image with user-defined path
-    - Simple graphical interface with PyQt5
+    - Simple graphical interface with PyQt5    
+### v5 update:
+    - New color
+    - Possibility to insert a logo 
 
-    Usage:
+## Usage:
+   Install PyQt5 et qrcode
+    
+    pip install "qrcode[pil]" PyQt5
+    
+    
     Run this script with Python 3 and PyQt5 installed:
-        python my_qrcode-v3.py
+        python Qrcode-easy.py
 
-![image](https://github.com/user-attachments/assets/fa24e2d8-2db0-4e16-972d-bcf423667afd)
+<img width="872" height="620" alt="image" src="https://github.com/user-attachments/assets/65d396e5-fa7f-4b17-8e44-8c5b6b06e11f" />
+
        
-## Run standalone version :
+## Run standalone version (old version, new one is coming) :
 
 ### Mac :
   
