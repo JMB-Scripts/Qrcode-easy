@@ -1,6 +1,14 @@
 # Qrcode-easy
   QR Code Generator (GUI version)
 
+## 🌐 Web version: no installation
+
+**Use it directly in your browser: https://jmb-scripts.github.io/Qrcode-easy/**
+
+Same features as the desktop app (shapes, gradients, center logo, readability check), on a computer, tablet or phone. Nothing is uploaded: the QR code is generated on your device.
+
+It also has a shortcut to make QR codes for [AR Structural Biology](https://github.com/JMB-Scripts/AR-Structural-Biology) models: enter the model number and the link is filled in for you.
+
 ## Features:
     - Enter a URL to encode
     - Choose a QR code color
