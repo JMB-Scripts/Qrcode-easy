@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qrcode-easy: free QR code generator</title>
+<meta name="description" content="Free QR code generator in your browser: shapes, color gradients, center logo and a readability check. Nothing is uploaded.">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --text: #1d2733;
+    --muted: #5f6b7a;
+    --line: #d9dee5;
+    --accent: #1f4e78;
+    --accent-2: #21918c;
+    --ok-bg: #e6f4ee; --ok-text: #1d5b43; --ok-line: #a8d5c0;
+    --warn-bg: #fdf0ea; --warn-text: #8a3414; --warn-line: #f0b9a3;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181d; --card: #1d232a; --text: #e6eaef; --muted: #9aa5b2; --line: #333c47;
+      --accent: #6fa8dc; --accent-2: #4cc3bd;
+      --ok-bg: #1e3a2f; --ok-text: #b7f0d4; --ok-line: #2e6b52;
+      --warn-bg: #4a2518; --warn-text: #ffd4c4; --warn-line: #a84325;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header { max-width: 1040px; margin: 0 auto; padding: 28px 20px 8px; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+  header h1 span { color: var(--accent-2); }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main {
+    max-width: 1040px; margin: 0 auto; padding: 16px 20px 32px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;
+  }
+  @media (max-width: 780px) { main { grid-template-columns: 1fr; } .preview-col { order: -1; } }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 18px; margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  label { display: block; font-weight: 600; margin: 10px 0 4px; font-size: 14px; }
+  label:first-of-type { margin-top: 0; }
+  input[type=text], input[type=url], input[type=number], select {
+    width: 100%; padding: 9px 10px; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 7px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row > * { flex: 1; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+  .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .color-field { text-align: center; font-size: 12.5px; color: var(--muted); }
+  .color-field.disabled { opacity: 0.4; }
+  input[type=color] {
+    width: 100%; height: 40px; padding: 2px; border: 1px solid var(--line);
+    border-radius: 7px; background: var(--bg); cursor: pointer;
+  }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .preset {
+    width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0;
+  }
+  .preset:hover { border-color: var(--accent); }
+  .logo-row { display: flex; gap: 8px; align-items: center; }
+  .logo-name { flex: 1; color: var(--muted); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .logo-name.set { color: var(--text); font-style: normal; }
+  button, .btn {
+    font: inherit; font-weight: 600; padding: 9px 14px; border-radius: 7px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+  }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; width: 100%; padding: 12px; font-size: 16px; }
+  .primary.risky { background: #b4532a; border-color: #b4532a; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .preview-col { position: sticky; top: 16px; }
+  .preview {
+    background: #2b2b2b; border-radius: var(--radius); padding: 18px;
+    display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1;
+  }
+  .preview canvas { max-width: 100%; max-height: 100%; image-rendering: auto; border-radius: 4px; }
+  .status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13.5px; border: 1px solid; }
+  .status.ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-line); }
+  .status.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-line); }
+  .status p { margin: 4px 0 0; }
+  .actions { margin-top: 12px; display: grid; gap: 8px; }
+  details.ar summary { cursor: pointer; font-weight: 600; }
+  details.ar[open] summary { margin-bottom: 8px; }
+  footer { max-width: 1040px; margin: 0 auto; padding: 0 20px 32px; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Qrcode-<span>easy</span></h1>
+  <p>Make a styled QR code in your browser. Nothing is uploaded: everything is generated on your device.</p>
+</header>
+
+<main>
+  <div class="settings-col">
+    <section class="card">
+      <h2>1 · Content</h2>
+      <label for="text">URL or text</label>
+      <input id="text" type="text" placeholder="https://..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <details class="ar">
+        <summary class="hint">Shortcut: link to an AR Structural Biology model</summary>
+        <div class="row">
+          <input id="arBase" type="text" value="https://jmb-scripts.github.io/AR-Structural-Biology/" aria-label="AR viewer site address" spellcheck="false">
+          <input id="arModel" type="number" min="1" placeholder="Model n°" aria-label="Model number" style="flex:0 0 110px">
+        </div>
+        <p class="hint">If you host your own models, replace the address with your own site.</p>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>2 · Shape and colors</h2>
+      <label for="shape">Module shape</label>
+      <select id="shape">
+        <option value="rounded">Rounded squares</option>
+        <option value="circle">Circles (dots)</option>
+        <option value="gapped">Gapped squares</option>
+        <option value="vbars">Vertical bars</option>
+        <option value="hbars">Horizontal bars</option>
+        <option value="square">Classic squares</option>
+      </select>
+
+      <label for="mode">Color mode</label>
+      <select id="mode">
+        <option value="radial">Radial gradient</option>
+        <option value="horizontal">Horizontal gradient</option>
+        <option value="vertical">Vertical gradient</option>
+        <option value="squareg">Square gradient</option>
+        <option value="solid">Solid color</option>
+      </select>
+
+      <label>Palette</label>
+      <div class="colors">
+        <div class="color-field"><input id="c1" type="color" value="#1f4e78" aria-label="Color 1">Color 1</div>
+        <div class="color-field" id="c2field"><input id="c2" type="color" value="#21918c" aria-label="Color 2">Color 2</div>
+        <div class="color-field"><input id="bg" type="color" value="#ffffff" aria-label="Background">Background</div>
+      </div>
+      <div class="presets" id="presets" aria-label="Preset palettes"></div>
+    </section>
+
+    <section class="card">
+      <h2>3 · Center logo (optional)</h2>
+      <div class="logo-row">
+        <span class="logo-name" id="logoName">No logo</span>
+        <label class="btn" for="logoFile" style="margin:0;font-weight:600">Browse…</label>
+        <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+        <button id="logoClear" type="button" title="Remove logo" disabled>✕</button>
+      </div>
+      <label for="logoSize">Logo size: <span id="logoSizeVal">18 %</span></label>
+      <input id="logoSize" type="range" min="10" max="30" value="18" disabled>
+      <p class="hint">Tip: keeping the size at 18 % or less avoids covering the center alignment marker on long URLs.</p>
+    </section>
+  </div>
+
+  <div class="preview-col">
+    <section class="card">
+      <h2>Live preview</h2>
+      <div class="preview"><canvas id="out" aria-label="QR code preview"></canvas></div>
+      <div class="status ok" id="status" role="status"></div>
+      <div class="actions">
+        <label for="res" style="margin:0">Image size</label>
+        <select id="res">
+          <option value="12">Standard (12 px per module): screens, slides</option>
+          <option value="30">High resolution (30 px per module): posters, print</option>
+        </select>
+        <label for="fname" style="margin:0">File name</label>
+        <input id="fname" type="text" value="my-qrcode" spellcheck="false">
+        <button class="primary" id="save" type="button">Download PNG</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Web version of <a href="https://github.com/JMB-Scripts/Qrcode-easy">Qrcode-easy</a> (a PyQt5 desktop app is also available).
+  Error correction is set to level H (30 %), so the code still scans with a logo in the middle.
+</footer>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const BORDER = 3;                       // quiet zone, in modules (same as the desktop app)
+  const CENTER_ALIGNMENT_VERSIONS = new Set([7, 8, 9, 10, 11, 12, 13]);
+  const PRESETS = [
+    ['#1f4e78', '#21918c', '#ffffff'],
+    ['#440154', '#21918c', '#ffffff'],
+    ['#7a0177', '#e7298a', '#ffffff'],
+    ['#8c2d04', '#d95f0e', '#fffaf0'],
+    ['#00441b', '#41ab5d', '#ffffff'],
+    ['#000000', '#444444', '#ffffff'],
+  ];
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+
+  let logoImg = null;
+  let lastWarnings = [];
+  let timer = null;
+
+  // ---------- Colors and contrast (WCAG) ----------
+  function hexToRgb(h) {
+    const n = parseInt(h.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function luminance(hex) {
+    const ch = hexToRgb(hex).map(v => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  }
+  function contrast(a, b) {
+    const l1 = luminance(a), l2 = luminance(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+
+  // ---------- Module drawers ----------
+  function roundedRectPath(ctx, x, y, s, nw, ne, se, sw) {
+    const r = s / 2;
+    ctx.moveTo(x + (nw ? r : 0), y);
+    if (ne) ctx.arcTo(x + s, y, x + s, y + r, r); else ctx.lineTo(x + s, y);
+    if (se) ctx.arcTo(x + s, y + s, x + r, y + s, r); else ctx.lineTo(x + s, y + s);
+    if (sw) ctx.arcTo(x, y + s, x, y + r, r); else ctx.lineTo(x, y + s);
+    if (nw) ctx.arcTo(x, y, x + r, y, r); else ctx.lineTo(x, y);
+    ctx.closePath();
+  }
+
+  function drawModules(ctx, qr, box, shape) {
+    const n = qr.getModuleCount();
+    const dark = (r, c) => r >= 0 && c >= 0 && r < n && c < n && qr.isDark(r, c);
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!qr.isDark(r, c)) continue;
+        const x = (c + BORDER) * box, y = (r + BORDER) * box;
+        const N = dark(r - 1, c), S = dark(r + 1, c), W = dark(r, c - 1), E = dark(r, c + 1);
+        switch (shape) {
+          case 'square':
+            ctx.rect(x, y, box, box);
+            break;
+          case 'gapped': {
+            const g = box * 0.8, o = (box - g) / 2;
+            ctx.rect(x + o, y + o, g, g);
+            break;
+          }
+          case 'circle':
+            ctx.moveTo(x + box, y + box / 2);
+            ctx.arc(x + box / 2, y + box / 2, box / 2, 0, Math.PI * 2);
+            break;
+          case 'rounded':
+            roundedRectPath(ctx, x, y, box, !N && !W, !N && !E, !S && !E, !S && !W);
+            break;
+          case 'vbars': {
+            const w = box * 0.8, o = (box - w) / 2, r2 = w / 2;
+            const top = N ? y : y + r2, bot = S ? y + box : y + box - r2;
+            ctx.rect(x + o, top, w, bot - top);
+            if (!N) { ctx.moveTo(x + o + w, y + r2); ctx.arc(x + box / 2, y + r2, r2, 0, Math.PI * 2); }
+            if (!S) { ctx.moveTo(x + o + w, y + box - r2); ctx.arc(x + box / 2, y + box - r2, r2, 0, Math.PI * 2); }
+            break;
+          }
+          case 'hbars': {
+            const h = box * 0.8, o = (box - h) / 2, r2 = h / 2;
+            const left = W ? x : x + r2, right = E ? x + box : x + box - r2;
+            ctx.rect(left, y + o, right - left, h);
+            if (!W) { ctx.moveTo(x + r2 * 2, y + box / 2); ctx.arc(x + r2, y + box / 2, r2, 0, Math.PI * 2); }
+            if (!E) { ctx.moveTo(x + box, y + box / 2); ctx.arc(x + box - r2, y + box / 2, r2, 0, Math.PI * 2); }
+            break;
+          }
+        }
+      }
+    }
+    ctx.fill('nonzero');
+  }
+
+  // ---------- Color fill (gradient over the whole image, like the desktop app) ----------
+  function paintColor(ctx, size, mode, c1, c2) {
+    if (mode === 'solid') { ctx.fillStyle = c1; ctx.fillRect(0, 0, size, size); return; }
+    if (mode === 'squareg') {
+      const a = hexToRgb(c1), b = hexToRgb(c2);
+      const img = ctx.createImageData(size, size), d = img.data, half = size / 2;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const t = Math.min(1, Math.max(Math.abs(x - half), Math.abs(y - half)) / half);
+          const i = (y * size + x) * 4;
+          d[i] = a[0] + (b[0] - a[0]) * t;
+          d[i + 1] = a[1] + (b[1] - a[1]) * t;
+          d[i + 2] = a[2] + (b[2] - a[2]) * t;
+          d[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return;
+    }
+    let g;
+    if (mode === 'radial') g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * Math.SQRT2 / 2);
+    else if (mode === 'horizontal') g = ctx.createLinearGradient(0, 0, size, 0);
+    else g = ctx.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0, c1);
+    g.addColorStop(1, c2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+
+  // ---------- Build ----------
+  function build(box) {
+    const text = $('text').value.trim() || 'https://example.com';
+    const qr = qrcode(0, 'H');
+    qr.addData(text, 'Byte');
+    qr.make();
+
+    const n = qr.getModuleCount();
+    const version = (n - 17) / 4;
+    const size = (n + 2 * BORDER) * box;
+    const mode = $('mode').value, c1 = $('c1').value, c2 = $('c2').value, bg = $('bg').value;
+
+    const mask = document.createElement('canvas');
+    mask.width = mask.height = size;
+    drawModules(mask.getContext('2d'), qr, box, $('shape').value);
+
+    const color = document.createElement('canvas');
+    color.width = color.height = size;
+    const cctx = color.getContext('2d');
+    paintColor(cctx, size, mode, c1, c2);
+    cctx.globalCompositeOperation = 'destination-in';
+    cctx.drawImage(mask, 0, 0);
+
+    const out = document.createElement('canvas');
+    out.width = out.height = size;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(color, 0, 0);
+
+    const ratio = +$('logoSize').value;
+    if (logoImg) {
+      const side = Math.round(size * ratio / 100);
+      const iw = logoImg.naturalWidth || logoImg.width, ih = logoImg.naturalHeight || logoImg.height;
+      const k = side / Math.max(iw, ih);
+      const w = iw * k, h = ih * k;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(logoImg, (size - w) / 2, (size - h) / 2, w, h);
+    }
+    return { canvas: out, version, warnings: evaluate(version, ratio, mode, c1, c2, bg) };
+  }
+
+  function evaluate(version, ratio, mode, c1, c2, bg) {
+    const w = [];
+    if (logoImg && CENTER_ALIGNMENT_VERSIONS.has(version) && ratio > 18) {
+      w.push(`Logo too large (${ratio} %) for a version ${version} grid: it covers the center alignment marker. Reduce it to 18 % or less, or shorten the URL.`);
+    } else if (logoImg && ratio > 25) {
+      w.push(`Large logo (${ratio} %): it may exceed what error correction level H (30 %) can recover.`);
+    }
+    const cr1 = contrast(c1, bg);
+    const cr2 = mode === 'solid' ? cr1 : contrast(c2, bg);
+    const min = Math.min(cr1, cr2);
+    if (min < 3) {
+      w.push(`Low contrast (${min.toFixed(1)}:1) between the code and the background: use darker colors for reliable scanning.`);
+    }
+    return w;
+  }
+
+  function showStatus(version, warnings) {
+    const n = 17 + 4 * version;
+    const st = $('status');
+    st.className = 'status ' + (warnings.length ? 'warn' : 'ok');
+    st.innerHTML = '';
+    const head = document.createElement('div');
+    head.innerHTML = `<b>Grid:</b> version ${version} (${n} × ${n} modules)`;
+    st.appendChild(head);
+    const lines = warnings.length ? warnings.map(x => '⚠️ ' + x) : ['✅ Good scan readability.'];
+    for (const l of lines) { const p = document.createElement('p'); p.textContent = l; st.appendChild(p); }
+
+    const btn = $('save');
+    btn.classList.toggle('risky', warnings.length > 0);
+    btn.textContent = warnings.length ? 'Download anyway (scan risk)' : 'Download PNG';
+  }
+
+  function update() {
+    try {
+      const r = build(12);
+      const prev = $('out');
+      prev.width = r.canvas.width;
+      prev.height = r.canvas.height;
+      prev.getContext('2d').drawImage(r.canvas, 0, 0);
+      lastWarnings = r.warnings;
+      showStatus(r.version, r.warnings);
+    } catch (e) {
+      const st = $('status');
+      st.className = 'status warn';
+      st.textContent = '⚠️ ' + (/overflow|length/i.test(e.message) ? 'The text is too long for a QR code.' : 'Preview error: ' + e.message);
+    }
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(update, 120); }
+
+  // ---------- Events ----------
+  ['text', 'shape', 'mode', 'c1', 'c2', 'bg'].forEach(id => {
+    $(id).addEventListener('input', schedule);
+    $(id).addEventListener('change', schedule);
+  });
+
+  $('mode').addEventListener('change', () => {
+    const solid = $('mode').value === 'solid';
+    $('c2').disabled = solid;
+    $('c2field').classList.toggle('disabled', solid);
+  });
+
+  $('logoSize').addEventListener('input', () => {
+    $('logoSizeVal').textContent = $('logoSize').value + ' %';
+    schedule();
+  });
+
+  $('logoFile').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      logoImg = img;
+      $('logoName').textContent = f.name;
+      $('logoName').classList.add('set');
+      $('logoSize').disabled = false;
+      $('logoClear').disabled = false;
+      update();
+    };
+    img.onerror = () => alertStatus('This image could not be read. Use a PNG, JPG, WEBP or SVG file.');
+    img.src = URL.createObjectURL(f);
+  });
+
+  $('logoClear').addEventListener('click', () => {
+    logoImg = null;
+    $('logoFile').value = '';
+    $('logoName').textContent = 'No logo';
+    $('logoName').classList.remove('set');
+    $('logoSize').disabled = true;
+    $('logoClear').disabled = true;
+    update();
+  });
+
+  function alertStatus(msg) {
+    const st = $('status');
+    st.className = 'status warn';
+    st.textContent = '⚠️ ' + msg;
+  }
+
+  function arLink() {
+    const num = $('arModel').value.trim();
+    if (!num) return;
+    let base = $('arBase').value.trim();
+    if (!base.endsWith('/')) base += '/';
+    $('text').value = `${base}index.html?model=model${num}`;
+    if ($('fname').value === 'my-qrcode') $('fname').value = `model${num}`;
+    update();
+  }
+  $('arModel').addEventListener('input', arLink);
+  $('arBase').addEventListener('change', arLink);
+
+  PRESETS.forEach(([a, b, c]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset';
+    btn.title = `${a} → ${b}`;
+    btn.setAttribute('aria-label', `Palette ${a} to ${b}`);
+    btn.style.background = `linear-gradient(135deg, ${a} 0 50%, ${b} 50% 100%)`;
+    btn.addEventListener('click', () => {
+      $('c1').value = a; $('c2').value = b; $('bg').value = c;
+      update();
+    });
+    $('presets').appendChild(btn);
+  });
+
+  $('save').addEventListener('click', () => {
+    if (!$('text').value.trim()) {
+      alertStatus('Please enter a URL or some text first.');
+      $('text').focus();
+      return;
+    }
+    const r = build(+$('res').value);
+    let name = ($('fname').value.trim() || 'my-qrcode').replace(/[^\w.\- ]+/g, '_');
+    if (!/\.png$/i.test(name)) name += '.png';
+    r.canvas.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/png');
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
